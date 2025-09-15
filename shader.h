@@ -7,4 +7,4 @@
 unsigned int createShaderProgram(const char* vertFilename, const char* fragFilename);
 
 
-#endif C_OPENGL_SHADER_H
+#endif

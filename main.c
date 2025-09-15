@@ -3,18 +3,29 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include "shader.h"
+#include "mesh.h"
+#include "texture.h"
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
 
-const int SCREEN_WIDTH = 800;
-const int SCREEN_HEIGHT = 600;
+const int SCREEN_WIDTH = 1280;
+const int SCREEN_HEIGHT = 720;
+int currentScreenWidth = SCREEN_WIDTH;
+int currentScreenHeight = SCREEN_HEIGHT;
 
 float vertices[] = {
     -0.5f, -0.5f, 0.0f,
     0.5f, -0.5f, 0.0f,
     -0.5f,  0.5f, 0.0f,
     0.5f, 0.5f, 0.0f
+};
+
+Vertex vertices2[] = {
+    {{-0.5f, -0.5f, 0.0f}, {0.0f, 0.0f} },
+    {{0.5f, -0.5f, 0.0f}, {1.0f, 0.0f} },
+    {{-0.5f, 0.5f, 0.0f}, {0.0f, 1.0f} },
+    {{0.5f, 0.5f, 0.0f}, {1.0f, 1.0f} },
 };
 
 int indices[] = {
@@ -44,42 +55,31 @@ int main() {
 
     unsigned int shaderProgram = createShaderProgram("default.vert", "default.frag");
 
-    unsigned int VBO, VAO, EBO;
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    Mesh rectangle;
+    Mesh_create(&rectangle, vertices2, indices, sizeof(vertices2), sizeof(indices), loadTexture("michael.png"), shaderProgram);
 
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); // wireframe mode
+
+    //glfwSwapInterval(0);
+
+    mat4 cameraProjection;
+    glm_translate(rectangle.transform, (vec3){0.0f, 0.0f, -1.0f});
 
     while (!glfwWindowShouldClose(window)) {
         processInput(window);
         glClearColor(0.11f, 0.29f, 0.47f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        glUseProgram(shaderProgram);
-        glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, sizeof(indices)/sizeof(int), GL_UNSIGNED_INT, 0);
+        glm_rotate(rectangle.transform, glm_rad(2.0f), GLM_YUP);
+        glm_perspective(glm_rad(90.0f), (float)currentScreenWidth/(float)currentScreenHeight, 0.1f, 500.0f, cameraProjection);
+        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "cameraProjection"), 1, GL_FALSE, (const float*)cameraProjection);
+        Mesh_draw(&rectangle);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-    glDeleteBuffers(1, &EBO);
+    Mesh_delete(&rectangle);
     glDeleteProgram(shaderProgram);
 
     glfwTerminate();
@@ -87,11 +87,13 @@ int main() {
 }
 
 void processInput(GLFWwindow* window) {
-    if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
     }
 }
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
+    currentScreenWidth = width;
+    currentScreenHeight = height;
 }

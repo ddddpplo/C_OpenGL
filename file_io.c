@@ -1,6 +1,6 @@
 #include "file_io.h"
 
-char* read_file(const char* path) {
+char* readFile(const char* path) {
     FILE* f = fopen(path, "rb");
     if (!f) {
         printf("File not found\n");
